@@ -1,0 +1,392 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+    provider = "prisma-client-js"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+model User {
+    id        String   @id @default(cuid())
+    email     String   @unique
+    password  String
+    name      String
+    role      UserRole @default(USER)
+    isActive  Boolean  @default(true)
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    // Relations
+    auditLogs AuditLog[]
+
+    @@map("users")
+}
+
+model PaperType {
+    id          String   @id @default(cuid())
+    name        String   @unique
+    description String?
+    sizes       String[] // JSON array of available sizes
+    createdAt   DateTime @default(now())
+    updatedAt   DateTime @updatedAt
+
+    // Relations
+    inventoryItems InventoryItem[]
+    purchaseItems  PurchaseItem[]
+    saleItems      SaleItem[]
+
+    @@map("paper_types")
+}
+
+model InventoryItem {
+    id              String    @id @default(cuid())
+    paperTypeId     String
+    size            String
+    quantityKg      Decimal   @db.Decimal(10, 3) // Current stock in KG
+    minStockLevel   Decimal   @db.Decimal(10, 3) // Alert threshold
+    unitCostPrice   Decimal   @db.Decimal(10, 2) // Average cost price per KG
+    location        String? // Storage location
+    lastRestockDate DateTime?
+    createdAt       DateTime  @default(now())
+    updatedAt       DateTime  @updatedAt
+
+    // Relations
+    paperType        PaperType         @relation(fields: [paperTypeId], references: [id], onDelete: Cascade)
+    stockAdjustments StockAdjustment[]
+    inventoryAlerts  InventoryAlert[]
+
+    @@unique([paperTypeId, size])
+    @@index([quantityKg])
+    @@index([minStockLevel])
+    @@map("inventory_items")
+}
+
+model StockAdjustment {
+    id              String         @id @default(cuid())
+    inventoryItemId String
+    adjustmentType  AdjustmentType
+    quantityKg      Decimal        @db.Decimal(10, 3)
+    reason          String
+    notes           String?
+    adjustedBy      String
+    createdAt       DateTime       @default(now())
+
+    // Relations
+    inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
+
+    @@index([createdAt])
+    @@map("stock_adjustments")
+}
+
+model InventoryAlert {
+    id              String    @id @default(cuid())
+    inventoryItemId String
+    alertType       AlertType
+    message         String
+    isRead          Boolean   @default(false)
+    createdAt       DateTime  @default(now())
+
+    // Relations
+    inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
+
+    @@index([isRead, createdAt])
+    @@map("inventory_alerts")
+}
+
+model Vendor {
+    id            String   @id @default(cuid())
+    name          String
+    contactPerson String?
+    email         String?
+    phone         String?
+    address       String?
+    gstNumber     String?
+    panNumber     String?
+    isActive      Boolean  @default(true)
+    createdAt     DateTime @default(now())
+    updatedAt     DateTime @updatedAt
+
+    // Relations
+    purchases Purchase[]
+
+    @@map("vendors")
+}
+
+model Purchase {
+    id             String         @id @default(cuid())
+    vendorId       String
+    invoiceNumber  String?
+    purchaseDate   DateTime
+    totalAmount    Decimal        @db.Decimal(12, 2)
+    taxAmount      Decimal        @default(0) @db.Decimal(10, 2)
+    discountAmount Decimal        @default(0) @db.Decimal(10, 2)
+    paymentStatus  PaymentStatus  @default(PENDING)
+    paymentMethod  PaymentMethod?
+    notes          String?
+    createdAt      DateTime       @default(now())
+    updatedAt      DateTime       @updatedAt
+
+    // Relations
+    vendor        Vendor         @relation(fields: [vendorId], references: [id])
+    purchaseItems PurchaseItem[]
+    expenses      Expense[]
+
+    @@index([purchaseDate])
+    @@index([paymentStatus])
+    @@map("purchases")
+}
+
+model PurchaseItem {
+    id          String  @id @default(cuid())
+    purchaseId  String
+    paperTypeId String
+    size        String
+    quantityKg  Decimal @db.Decimal(10, 3)
+    unitPrice   Decimal @db.Decimal(10, 2)
+    totalPrice  Decimal @db.Decimal(12, 2)
+
+    // Relations
+    purchase  Purchase  @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+    paperType PaperType @relation(fields: [paperTypeId], references: [id])
+
+    @@map("purchase_items")
+}
+
+model Expense {
+    id          String          @id @default(cuid())
+    purchaseId  String?
+    category    ExpenseCategory
+    description String
+    amount      Decimal         @db.Decimal(12, 2)
+    expenseDate DateTime
+    receipt     String? // File path or URL
+    notes       String?
+    createdAt   DateTime        @default(now())
+    updatedAt   DateTime        @updatedAt
+
+    // Relations
+    purchase Purchase? @relation(fields: [purchaseId], references: [id])
+
+    @@index([expenseDate])
+    @@index([category])
+    @@map("expenses")
+}
+
+model Employee {
+    id            String   @id @default(cuid())
+    employeeId    String   @unique
+    name          String
+    email         String?  @unique
+    phone         String?
+    address       String?
+    designation   String
+    department    String
+    salary        Decimal  @db.Decimal(10, 2)
+    joinDate      DateTime
+    isActive      Boolean  @default(true)
+    bankAccountNo String?
+    ifscCode      String?
+    aadharNumber  String?
+    panNumber     String?
+    createdAt     DateTime @default(now())
+    updatedAt     DateTime @updatedAt
+
+    // Relations
+    attendanceRecords AttendanceRecord[]
+    salaryPayments    SalaryPayment[]
+
+    @@map("employees")
+}
+
+model AttendanceRecord {
+    id         String           @id @default(cuid())
+    employeeId String
+    date       DateTime         @db.Date
+    checkIn    DateTime?
+    checkOut   DateTime?
+    status     AttendanceStatus @default(PRESENT)
+    workHours  Decimal?         @db.Decimal(4, 2)
+    overtime   Decimal?         @db.Decimal(4, 2)
+    notes      String?
+    createdAt  DateTime         @default(now())
+    updatedAt  DateTime         @updatedAt
+
+    // Relations
+    employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+    @@unique([employeeId, date])
+    @@index([date])
+    @@map("attendance_records")
+}
+
+model SalaryPayment {
+    id          String         @id @default(cuid())
+    employeeId  String
+    month       Int // 1-12
+    year        Int
+    basicSalary Decimal        @db.Decimal(10, 2)
+    overtime    Decimal        @default(0) @db.Decimal(10, 2)
+    deductions  Decimal        @default(0) @db.Decimal(10, 2)
+    netSalary   Decimal        @db.Decimal(10, 2)
+    paymentDate DateTime?
+    paymentMode PaymentMethod?
+    status      PaymentStatus  @default(PENDING)
+    notes       String?
+    createdAt   DateTime       @default(now())
+    updatedAt   DateTime       @updatedAt
+
+    // Relations
+    employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+    @@unique([employeeId, month, year])
+    @@index([month, year])
+    @@map("salary_payments")
+}
+
+model Customer {
+    id            String   @id @default(cuid())
+    name          String
+    contactPerson String?
+    email         String?
+    phone         String?
+    address       String?
+    gstNumber     String?
+    creditLimit   Decimal? @db.Decimal(12, 2)
+    isActive      Boolean  @default(true)
+    createdAt     DateTime @default(now())
+    updatedAt     DateTime @updatedAt
+
+    // Relations
+    sales Sale[]
+
+    @@map("customers")
+}
+
+model Sale {
+    id             String         @id @default(cuid())
+    customerId     String
+    invoiceNumber  String         @unique
+    saleDate       DateTime
+    totalAmount    Decimal        @db.Decimal(12, 2)
+    taxAmount      Decimal        @default(0) @db.Decimal(10, 2)
+    discountAmount Decimal        @default(0) @db.Decimal(10, 2)
+    paymentStatus  PaymentStatus  @default(PENDING)
+    paymentMethod  PaymentMethod?
+    deliveryStatus DeliveryStatus @default(PENDING)
+    deliveryDate   DateTime?
+    challanNumber  String?
+    notes          String?
+    createdAt      DateTime       @default(now())
+    updatedAt      DateTime       @updatedAt
+
+    // Relations
+    customer  Customer   @relation(fields: [customerId], references: [id])
+    saleItems SaleItem[]
+
+    @@index([saleDate])
+    @@index([paymentStatus])
+    @@index([deliveryStatus])
+    @@map("sales")
+}
+
+model SaleItem {
+    id          String  @id @default(cuid())
+    saleId      String
+    paperTypeId String
+    size        String
+    quantityKg  Decimal @db.Decimal(10, 3)
+    unitPrice   Decimal @db.Decimal(10, 2)
+    totalPrice  Decimal @db.Decimal(12, 2)
+
+    // Relations
+    sale      Sale      @relation(fields: [saleId], references: [id], onDelete: Cascade)
+    paperType PaperType @relation(fields: [paperTypeId], references: [id])
+
+    @@map("sale_items")
+}
+
+model AuditLog {
+    id        String   @id @default(cuid())
+    userId    String?
+    action    String
+    entity    String
+    entityId  String
+    oldData   Json?
+    newData   Json?
+    ipAddress String?
+    userAgent String?
+    createdAt DateTime @default(now())
+
+    // Relations
+    user User? @relation(fields: [userId], references: [id])
+
+    @@index([createdAt])
+    @@index([entity, entityId])
+    @@map("audit_logs")
+}
+
+// Enums
+enum UserRole {
+    ADMIN
+    MANAGER
+    USER
+}
+
+enum AdjustmentType {
+    INCREASE
+    DECREASE
+    DAMAGE
+    RETURN
+    CORRECTION
+}
+
+enum AlertType {
+    LOW_STOCK
+    OUT_OF_STOCK
+    OVERSTOCK
+}
+
+enum PaymentStatus {
+    PENDING
+    PAID
+    PARTIAL
+    OVERDUE
+}
+
+enum PaymentMethod {
+    CASH
+    BANK_TRANSFER
+    CHEQUE
+    UPI
+    CARD
+}
+
+enum ExpenseCategory {
+    RAW_MATERIAL
+    UTILITIES
+    MAINTENANCE
+    TRANSPORTATION
+    SALARIES
+    OFFICE_SUPPLIES
+    MARKETING
+    OTHER
+}
+
+enum AttendanceStatus {
+    PRESENT
+    ABSENT
+    HALF_DAY
+    LATE
+    LEAVE
+}
+
+enum DeliveryStatus {
+    PENDING
+    DISPATCHED
+    DELIVERED
+    CANCELLED
+}
