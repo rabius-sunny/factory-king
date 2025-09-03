@@ -97,7 +97,7 @@ cp .env.example .env
 ### 3. Start Database (Docker)
 
 ```bash
-# Start PostgreSQL and Redis containers
+# Start PostgreSQL
 docker-compose up -d
 
 # For production
@@ -167,7 +167,6 @@ factory-management/
 │   └── postgres-init.sh        # PostgreSQL optimization
 ├── docker-compose.yml          # Development containers
 ├── docker-compose.prod.yml     # Production containers
-└── redis.conf                 # Redis configuration
 ```
 
 ## 🔗 API Endpoints
@@ -337,7 +336,7 @@ npm run db:seed
 
 - Database query optimization
 - Connection pooling
-- Caching with Redis
+- Caching with Node-Cache
 
 ## 🛡 Security Features
 
