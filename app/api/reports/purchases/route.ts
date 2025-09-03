@@ -1,7 +1,7 @@
+import { requireAuth } from '@/backend/lib/auth'
+import { db } from '@/backend/lib/db'
+import { PurchaseReportGenerator } from '@/backend/lib/reports'
 import { NextRequest } from 'next/server'
-import { requireAuth } from '../../../../backend/lib/auth'
-import { db } from '../../../../backend/lib/db'
-import { PurchaseReportGenerator } from '../../../../backend/lib/reports'
 
 // GET /api/reports/purchases
 export const GET = async (request: Request) => {

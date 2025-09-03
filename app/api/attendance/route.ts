@@ -1,22 +1,19 @@
-import { NextRequest } from 'next/server';
-import { db } from '../../../backend/lib/db';
+import { AuditLogger } from '@/backend/lib/audit'
+import { requireAuth } from '@/backend/lib/auth'
+import { db } from '@/backend/lib/db'
 import {
-  response,
   asyncHandler,
+  calculatePagination,
   getPaginationQuery,
-  calculatePagination
-} from '../../../backend/lib/response';
-import { requireAuth } from '../../../backend/lib/auth';
-import {
-  createAttendanceSchema,
-  attendanceQuerySchema
-} from '../../../backend/lib/validations';
-import { AuditLogger } from '../../../backend/lib/audit';
+  response
+} from '@/backend/lib/response'
+import { attendanceQuerySchema, createAttendanceSchema } from '@/backend/lib/validations'
+import { NextRequest } from 'next/server'
 
 // GET /api/attendance
 export const GET = asyncHandler(async (request: Request) => {
-  const user = await requireAuth(request as NextRequest);
-  const url = new URL(request.url);
+  const user = await requireAuth(request as NextRequest)
+  const url = new URL(request.url)
 
   const queryParams = {
     page: parseInt(url.searchParams.get('page') || '1'),
@@ -25,26 +22,26 @@ export const GET = asyncHandler(async (request: Request) => {
     endDate: url.searchParams.get('endDate') || undefined,
     employeeId: url.searchParams.get('employeeId') || undefined,
     status: url.searchParams.get('status') || undefined
-  };
+  }
 
   const { page, limit, startDate, endDate, employeeId, status } =
-    attendanceQuerySchema.parse(queryParams);
+    attendanceQuerySchema.parse(queryParams)
 
-  let where: any = {};
+  let where: any = {}
 
   if (startDate && endDate) {
     where.date = {
       gte: new Date(startDate),
       lte: new Date(endDate)
-    };
+    }
   }
 
   if (employeeId) {
-    where.employeeId = employeeId;
+    where.employeeId = employeeId
   }
 
   if (status) {
-    where.status = status;
+    where.status = status
   }
 
   const [attendanceRecords, total] = await Promise.all([
@@ -65,30 +62,30 @@ export const GET = asyncHandler(async (request: Request) => {
       }
     }),
     db.attendanceRecord.count({ where })
-  ]);
+  ])
 
-  const pagination = calculatePagination(page, limit, total);
+  const pagination = calculatePagination(page, limit, total)
 
   return response.success(
     attendanceRecords,
     'Attendance records retrieved successfully',
     pagination
-  );
-});
+  )
+})
 
 // POST /api/attendance
 export const POST = asyncHandler(async (request: Request) => {
-  const user = await requireAuth(request as NextRequest, ['ADMIN', 'MANAGER']);
-  const body = await request.json();
-  const attendanceData = createAttendanceSchema.parse(body);
+  const user = await requireAuth(request as NextRequest, ['ADMIN', 'MANAGER'])
+  const body = await request.json()
+  const attendanceData = createAttendanceSchema.parse(body)
 
   // Verify employee exists
   const employee = await db.employee.findUnique({
     where: { id: attendanceData.employeeId }
-  });
+  })
 
   if (!employee) {
-    return response.notFound('Employee not found');
+    return response.notFound('Employee not found')
   }
 
   // Check if attendance record already exists for this date
@@ -99,27 +96,26 @@ export const POST = asyncHandler(async (request: Request) => {
         date: new Date(attendanceData.date)
       }
     }
-  });
+  })
 
   if (existingRecord) {
-    return response.conflict('Attendance record already exists for this date');
+    return response.conflict('Attendance record already exists for this date')
   }
 
   // Calculate work hours if check-in and check-out are provided
-  let workHours = attendanceData.workHours;
-  let overtime = attendanceData.overtime || 0;
+  let workHours = attendanceData.workHours
+  let overtime = attendanceData.overtime || 0
 
   if (attendanceData.checkIn && attendanceData.checkOut) {
-    const checkInTime = new Date(attendanceData.checkIn);
-    const checkOutTime = new Date(attendanceData.checkOut);
-    const totalHours =
-      (checkOutTime.getTime() - checkInTime.getTime()) / (1000 * 60 * 60);
+    const checkInTime = new Date(attendanceData.checkIn)
+    const checkOutTime = new Date(attendanceData.checkOut)
+    const totalHours = (checkOutTime.getTime() - checkInTime.getTime()) / (1000 * 60 * 60)
 
-    workHours = Math.max(0, totalHours);
+    workHours = Math.max(0, totalHours)
 
     // Calculate overtime (assuming 8 hours standard work day)
     if (totalHours > 8) {
-      overtime = totalHours - 8;
+      overtime = totalHours - 8
     }
   }
 
@@ -128,9 +124,7 @@ export const POST = asyncHandler(async (request: Request) => {
       ...attendanceData,
       date: new Date(attendanceData.date),
       checkIn: attendanceData.checkIn ? new Date(attendanceData.checkIn) : null,
-      checkOut: attendanceData.checkOut
-        ? new Date(attendanceData.checkOut)
-        : null,
+      checkOut: attendanceData.checkOut ? new Date(attendanceData.checkOut) : null,
       workHours,
       overtime
     },
@@ -145,7 +139,7 @@ export const POST = asyncHandler(async (request: Request) => {
         }
       }
     }
-  });
+  })
 
   // Log creation
   await AuditLogger.logCreate(
@@ -154,31 +148,28 @@ export const POST = asyncHandler(async (request: Request) => {
     attendanceData,
     user.id,
     request as any
-  );
+  )
 
-  return response.created(
-    attendanceRecord,
-    'Attendance record created successfully'
-  );
-});
+  return response.created(attendanceRecord, 'Attendance record created successfully')
+})
 
 // POST /api/attendance/bulk
 export const PATCH = asyncHandler(async (request: Request) => {
-  const user = await requireAuth(request as NextRequest, ['ADMIN', 'MANAGER']);
-  const body = await request.json();
-  const { date, employeeAttendance } = body;
+  const user = await requireAuth(request as NextRequest, ['ADMIN', 'MANAGER'])
+  const body = await request.json()
+  const { date, employeeAttendance } = body
 
   if (!date || !Array.isArray(employeeAttendance)) {
-    return response.error('Invalid request format', 400);
+    return response.error('Invalid request format', 400)
   }
 
-  const attendanceDate = new Date(date);
-  const results: any[] = [];
+  const attendanceDate = new Date(date)
+  const results: any[] = []
 
   // Process attendance in transaction
   const result = await db.$transaction(async (tx: any) => {
     for (const attendance of employeeAttendance) {
-      const { employeeId, status, checkIn, checkOut, notes } = attendance;
+      const { employeeId, status, checkIn, checkOut, notes } = attendance
 
       // Check if record exists
       const existing = await tx.attendanceRecord.findUnique({
@@ -188,7 +179,7 @@ export const PATCH = asyncHandler(async (request: Request) => {
             date: attendanceDate
           }
         }
-      });
+      })
 
       if (existing) {
         // Update existing record
@@ -200,8 +191,8 @@ export const PATCH = asyncHandler(async (request: Request) => {
             checkOut: checkOut ? new Date(checkOut) : null,
             notes
           }
-        });
-        results.push(updated);
+        })
+        results.push(updated)
       } else {
         // Create new record
         const created = await tx.attendanceRecord.create({
@@ -213,13 +204,13 @@ export const PATCH = asyncHandler(async (request: Request) => {
             checkOut: checkOut ? new Date(checkOut) : null,
             notes
           }
-        });
-        results.push(created);
+        })
+        results.push(created)
       }
     }
 
-    return results;
-  });
+    return results
+  })
 
   // Log bulk attendance
   await AuditLogger.logAction(
@@ -229,10 +220,10 @@ export const PATCH = asyncHandler(async (request: Request) => {
     { date, recordsProcessed: result.length },
     user.id,
     request as any
-  );
+  )
 
   return response.success(
     result,
     `Bulk attendance processed successfully (${result.length} records)`
-  );
-});
+  )
+})

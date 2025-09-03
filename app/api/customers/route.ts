@@ -1,8 +1,8 @@
+import { requireAuth } from '@/backend/lib/auth'
+import { db } from '@/backend/lib/db'
+import { asyncHandler, response } from '@/backend/lib/response'
+import { createCustomerSchema } from '@/backend/lib/validations'
 import { NextRequest } from 'next/server'
-import { requireAuth } from '../../../backend/lib/auth'
-import { db } from '../../../backend/lib/db'
-import { asyncHandler, response } from '../../../backend/lib/response'
-import { createCustomerSchema } from '../../../backend/lib/validations'
 
 // GET /api/customers
 export const GET = asyncHandler(async (request: NextRequest) => {

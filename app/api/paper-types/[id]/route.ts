@@ -1,9 +1,9 @@
+import { AuditLogger } from '@/backend/lib/audit'
+import { requireAuth } from '@/backend/lib/auth'
+import { db } from '@/backend/lib/db'
+import { asyncHandler, response } from '@/backend/lib/response'
+import { idSchema, updatePaperTypeSchema } from '@/backend/lib/validations'
 import { NextRequest } from 'next/server'
-import { AuditLogger } from '../../../../backend/lib/audit'
-import { requireAuth } from '../../../../backend/lib/auth'
-import { db } from '../../../../backend/lib/db'
-import { asyncHandler, response } from '../../../../backend/lib/response'
-import { idSchema, updatePaperTypeSchema } from '../../../../backend/lib/validations'
 
 // GET /api/paper-types/[id]
 export const GET = asyncHandler(

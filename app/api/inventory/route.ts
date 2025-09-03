@@ -1,14 +1,14 @@
-import { NextRequest } from 'next/server'
-import { AuditLogger } from '../../../backend/lib/audit'
-import { requireAuth } from '../../../backend/lib/auth'
-import { db } from '../../../backend/lib/db'
+import { AuditLogger } from '@/backend/lib/audit'
+import { requireAuth } from '@/backend/lib/auth'
+import { db } from '@/backend/lib/db'
 import {
   asyncHandler,
   calculatePagination,
   getPaginationQuery,
   response
-} from '../../../backend/lib/response'
-import { createInventoryItemSchema, inventoryQuerySchema } from '../../../backend/lib/validations'
+} from '@/backend/lib/response'
+import { createInventoryItemSchema, inventoryQuerySchema } from '@/backend/lib/validations'
+import { NextRequest } from 'next/server'
 
 // GET /api/inventory
 export const GET = asyncHandler(async (request: Request) => {

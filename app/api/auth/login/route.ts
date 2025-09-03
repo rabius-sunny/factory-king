@@ -1,7 +1,7 @@
-import { AuditLogger } from '../../../../backend/lib/audit'
-import { login } from '../../../../backend/lib/auth'
-import { asyncHandler, response } from '../../../../backend/lib/response'
-import { loginSchema } from '../../../../backend/lib/validations'
+import { AuditLogger } from '@/backend/lib/audit'
+import { login } from '@/backend/lib/auth'
+import { asyncHandler, response } from '@/backend/lib/response'
+import { loginSchema } from '@/backend/lib/validations'
 
 // POST /api/auth/login
 export const POST = asyncHandler(async (request: Request) => {
