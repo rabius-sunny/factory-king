@@ -90,4 +90,82 @@ Create a complete Backend application for managing a rolling paper manufacturing
 - Audit logs for critical operations
 - Print-friendly invoice/challan templates
 
-Please generate a complete, production-ready Backend app with proper folder structure, comprehensive documentation, and deployment instructions and in future, any frontend developer may create frontend based on this backend.
+# Instruction for Frontend Development
+
+# Rolling Paper Factory Management System - Frontend Development
+
+Create a complete frontend application for managing a rolling paper manufacturing factory with the backend knowledge describe above and the following specifications:
+
+## Tech Stack Requirements
+
+- **Frontend & Backend**: React- Nextjs in Bun with TypeScript (already setup boilerplate project)
+- **ORM**: Drizzle ORM with TypeScript
+- **UI Components**: shadcn/ui component library
+- **Forms**: React Hook Form with Zod validation
+- **Styling**: Tailwind CSS
+- **Data Fetching**: SWR
+
+### Frontend Components
+
+- Responsive design using shadcn/ui components
+- Form validation with React Hook Form + Zod
+- Data tables with pagination
+- Modal dialogs for create/edit operations
+- Loading states and error handling
+- Fully Mobile-responsive design
+
+### Core Files & Folders
+
+- `app/`: Nextjs app routes and pages
+- `components/`: Reusable React components
+- `lib/`: Shared utilities and helpers, including validations and schemas
+- `types/`: Type definitions and interfaces
+- `hooks/`: Custom React hooks
+- `services/`: internal and external services
+- `middleware/`: Custom middleware functions
+- `config/`: Application configuration and constants
+- `docs/API.md`: Type definitions for API responses and requests for data fetching and mutating
+- `docs/postman-collection.json`: postman collection
+
+### Essential Commands
+
+```bash
+# Development
+bun run dev        # Start Dev Server
+bun run check      # Type check all over the app
+
+# Production server
+bun run build      # Build the app
+bun run start      # Start the built production app
+
+```
+
+## Code Patterns & Conventions
+
+### New component Layout
+
+```tsx
+export default function Component() {
+  return <div>Component</div>;
+}
+```
+
+if receives props,
+
+```tsx
+type TProps = {
+  name: type;
+};
+
+export default function Component({ name }: TProps) {
+  return <div>Component</div>;
+}
+```
+
+## Others instruction
+
+- Do not create too much files to solve a problem
+- When you are instructed for modifying a file, do not modify other files related without permission
+- Always use `useAsync` function defined in `hooks/useAsync.ts` for data fetching with proper loading state and error handling.
+- Use Shadcn for UI components, if any others components needed, create yourself with tailwindcss inside the `src/components/custom-ui` folder.
+- Frontend application is mobile-heavy, so super responsive and slick design is a must.
