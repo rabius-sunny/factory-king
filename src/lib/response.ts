@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 import { AuthError } from './auth';
 
@@ -150,6 +150,16 @@ export const response = {
       },
       { status: 409 }
     );
+  },
+
+  badRequest(message: string = 'Bad request'): NextResponse<ApiResponse> {
+    return NextResponse.json(
+      {
+        success: false,
+        error: message
+      },
+      { status: 400 }
+    );
   }
 };
 
@@ -197,9 +207,9 @@ export function handleApiError(error: unknown): NextResponse<ApiResponse> {
 
 // Async handler wrapper for API routes
 export function asyncHandler(
-  handler: (request: Request, context?: any) => Promise<NextResponse>
+  handler: (request: NextRequest, context?: any) => Promise<NextResponse>
 ) {
-  return async (request: Request, context?: any) => {
+  return async (request: NextRequest, context?: any) => {
     try {
       return await handler(request, context);
     } catch (error) {
