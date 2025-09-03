@@ -1,6 +1,6 @@
+import axiosinstance from '@/libs/axiosinstance';
 import type { AxiosRequestConfig, AxiosResponse } from 'axios';
 import Cookies from 'js-cookie';
-import axiosinstance from '../../lib/axiosinstance';
 
 const responseBody = <T>(response: AxiosResponse<T>) => response.data;
 
