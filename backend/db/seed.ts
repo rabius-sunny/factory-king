@@ -1,15 +1,15 @@
-import { PrismaClient } from '@prisma/client';
-import { auth } from '../lib/auth';
+import { PrismaClient } from '@prisma/client'
+import { auth } from '../lib/auth'
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient()
 
 async function main() {
-  console.log('🌱 Starting database seeding...');
+  console.log('🌱 Starting database seeding...')
 
   try {
     // Create admin user
-    console.log('Creating admin user...');
-    const hashedPassword = await auth.hashPassword('admin123');
+    console.log('Creating admin user...')
+    const hashedPassword = await auth.hashPassword('admin123')
 
     const adminUser = await prisma.user.upsert({
       where: { email: 'admin@factory.com' },
@@ -20,12 +20,12 @@ async function main() {
         name: 'Factory Admin',
         role: 'ADMIN'
       }
-    });
-    console.log('✅ Admin user created:', adminUser.email);
+    })
+    console.log('✅ Admin user created:', adminUser.email)
 
     // Create manager user
-    console.log('Creating manager user...');
-    const managerPassword = await auth.hashPassword('manager123');
+    console.log('Creating manager user...')
+    const managerPassword = await auth.hashPassword('manager123')
 
     const managerUser = await prisma.user.upsert({
       where: { email: 'manager@factory.com' },
@@ -36,11 +36,11 @@ async function main() {
         name: 'Factory Manager',
         role: 'MANAGER'
       }
-    });
-    console.log('✅ Manager user created:', managerUser.email);
+    })
+    console.log('✅ Manager user created:', managerUser.email)
 
     // Create paper types
-    console.log('Creating paper types...');
+    console.log('Creating paper types...')
     const paperTypes = [
       {
         name: 'Standard Rolling Paper',
@@ -62,21 +62,21 @@ async function main() {
         description: 'Various flavored rolling papers',
         sizes: ['King Size', 'Regular']
       }
-    ];
+    ]
 
-    const createdPaperTypes = [];
+    const createdPaperTypes = []
     for (const paperType of paperTypes) {
       const created = await prisma.paperType.upsert({
         where: { name: paperType.name },
         update: paperType,
         create: paperType
-      });
-      createdPaperTypes.push(created);
-      console.log(`✅ Paper type created: ${created.name}`);
+      })
+      createdPaperTypes.push(created)
+      console.log(`✅ Paper type created: ${created.name}`)
     }
 
     // Create inventory items
-    console.log('Creating inventory items...');
+    console.log('Creating inventory items...')
     const inventoryData = [
       // Standard Rolling Paper
       {
@@ -165,7 +165,7 @@ async function main() {
         unitCost: 50.0,
         location: 'Warehouse D1'
       }
-    ];
+    ]
 
     for (const item of inventoryData) {
       await prisma.inventoryItem.upsert({
@@ -188,12 +188,12 @@ async function main() {
           location: item.location,
           lastRestockDate: new Date()
         }
-      });
+      })
     }
-    console.log('✅ Inventory items created');
+    console.log('✅ Inventory items created')
 
     // Create vendors
-    console.log('Creating vendors...');
+    console.log('Creating vendors...')
     const vendors = [
       {
         name: 'Paper Supply Co.',
@@ -222,35 +222,35 @@ async function main() {
         gstNumber: 'GST456789123',
         panNumber: 'KLMNO9012P'
       }
-    ];
+    ]
 
-    const createdVendors = [];
+    const createdVendors = []
     for (const vendor of vendors) {
       // Check if vendor already exists
       const existingVendor = await prisma.vendor.findFirst({
         where: { name: vendor.name }
-      });
+      })
 
-      let created;
+      let created
       if (existingVendor) {
         // Update existing vendor
         created = await prisma.vendor.update({
           where: { id: existingVendor.id },
           data: vendor
-        });
+        })
       } else {
         // Create new vendor
         created = await prisma.vendor.create({
           data: vendor
-        });
+        })
       }
 
-      createdVendors.push(created);
-      console.log(`✅ Vendor created: ${created.name}`);
+      createdVendors.push(created)
+      console.log(`✅ Vendor created: ${created.name}`)
     }
 
     // Create customers
-    console.log('Creating customers...');
+    console.log('Creating customers...')
     const customers = [
       {
         name: 'Smoke Shop Central',
@@ -279,35 +279,35 @@ async function main() {
         gstNumber: 'GST777888999',
         creditLimit: 100000
       }
-    ];
+    ]
 
-    const createdCustomers = [];
+    const createdCustomers = []
     for (const customer of customers) {
       // Check if customer already exists
       const existingCustomer = await prisma.customer.findFirst({
         where: { name: customer.name }
-      });
+      })
 
-      let created;
+      let created
       if (existingCustomer) {
         // Update existing customer
         created = await prisma.customer.update({
           where: { id: existingCustomer.id },
           data: customer
-        });
+        })
       } else {
         // Create new customer
         created = await prisma.customer.create({
           data: customer
-        });
+        })
       }
 
-      createdCustomers.push(created);
-      console.log(`✅ Customer created: ${created.name}`);
+      createdCustomers.push(created)
+      console.log(`✅ Customer created: ${created.name}`)
     }
 
     // Create employees
-    console.log('Creating employees...');
+    console.log('Creating employees...')
     const employees = [
       {
         employeeId: 'EMP001',
@@ -374,63 +374,52 @@ async function main() {
         bankAccountNo: '5678901234',
         ifscCode: 'BANK0001234'
       }
-    ];
+    ]
 
-    const createdEmployees = [];
+    const createdEmployees = []
     for (const employee of employees) {
       const created = await prisma.employee.upsert({
         where: { employeeId: employee.employeeId },
         update: employee,
         create: employee
-      });
-      createdEmployees.push(created);
-      console.log(
-        `✅ Employee created: ${created.name} (${created.employeeId})`
-      );
+      })
+      createdEmployees.push(created)
+      console.log(`✅ Employee created: ${created.name} (${created.employeeId})`)
     }
 
     // Create sample attendance records for the current month
-    console.log('Creating sample attendance records...');
-    const today = new Date();
-    const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-    const daysInMonth = new Date(
-      today.getFullYear(),
-      today.getMonth() + 1,
-      0
-    ).getDate();
+    console.log('Creating sample attendance records...')
+    const today = new Date()
+    const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1)
+    const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate()
 
     for (let day = 1; day <= Math.min(daysInMonth, today.getDate()); day++) {
-      const date = new Date(today.getFullYear(), today.getMonth(), day);
+      const date = new Date(today.getFullYear(), today.getMonth(), day)
 
       // Skip weekends
-      if (date.getDay() === 0 || date.getDay() === 6) continue;
+      if (date.getDay() === 0 || date.getDay() === 6) continue
 
       for (const employee of createdEmployees) {
-        const isPresent = Math.random() > 0.1; // 90% attendance rate
-        const status = isPresent ? 'PRESENT' : 'ABSENT';
+        const isPresent = Math.random() > 0.1 // 90% attendance rate
+        const status = isPresent ? 'PRESENT' : 'ABSENT'
 
-        let checkIn = null;
-        let checkOut = null;
-        let workHours = null;
-        let overtime = 0;
+        let checkIn = null
+        let checkOut = null
+        let workHours = null
+        let overtime = 0
 
         if (isPresent) {
-          const baseCheckIn = new Date(date);
-          baseCheckIn.setHours(9, 0, 0, 0); // 9 AM
-          checkIn = new Date(
-            baseCheckIn.getTime() + Math.random() * 30 * 60 * 1000
-          ); // Random 0-30 min late
+          const baseCheckIn = new Date(date)
+          baseCheckIn.setHours(9, 0, 0, 0) // 9 AM
+          checkIn = new Date(baseCheckIn.getTime() + Math.random() * 30 * 60 * 1000) // Random 0-30 min late
 
-          const baseCheckOut = new Date(date);
-          baseCheckOut.setHours(17, 0, 0, 0); // 5 PM
-          checkOut = new Date(
-            baseCheckOut.getTime() + Math.random() * 60 * 60 * 1000
-          ); // Random 0-60 min overtime
+          const baseCheckOut = new Date(date)
+          baseCheckOut.setHours(17, 0, 0, 0) // 5 PM
+          checkOut = new Date(baseCheckOut.getTime() + Math.random() * 60 * 60 * 1000) // Random 0-60 min overtime
 
-          workHours =
-            (checkOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60);
+          workHours = (checkOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60)
           if (workHours > 8) {
-            overtime = workHours - 8;
+            overtime = workHours - 8
           }
         }
 
@@ -457,35 +446,35 @@ async function main() {
             workHours,
             overtime
           }
-        });
+        })
       }
     }
-    console.log('✅ Sample attendance records created');
+    console.log('✅ Sample attendance records created')
 
-    console.log('🎉 Database seeding completed successfully!');
-    console.log('');
-    console.log('Default Users Created:');
-    console.log('📧 Admin: admin@factory.com / admin123');
-    console.log('📧 Manager: manager@factory.com / manager123');
-    console.log('');
-    console.log('Sample Data Created:');
-    console.log(`📦 ${createdPaperTypes.length} paper types`);
-    console.log(`📊 ${inventoryData.length} inventory items`);
-    console.log(`🏢 ${createdVendors.length} vendors`);
-    console.log(`👥 ${createdCustomers.length} customers`);
-    console.log(`👷 ${createdEmployees.length} employees`);
-    console.log('📅 Current month attendance records');
+    console.log('🎉 Database seeding completed successfully!')
+    console.log('')
+    console.log('Default Users Created:')
+    console.log('📧 Admin: admin@factory.com / admin123')
+    console.log('📧 Manager: manager@factory.com / manager123')
+    console.log('')
+    console.log('Sample Data Created:')
+    console.log(`📦 ${createdPaperTypes.length} paper types`)
+    console.log(`📊 ${inventoryData.length} inventory items`)
+    console.log(`🏢 ${createdVendors.length} vendors`)
+    console.log(`👥 ${createdCustomers.length} customers`)
+    console.log(`👷 ${createdEmployees.length} employees`)
+    console.log('📅 Current month attendance records')
   } catch (error) {
-    console.error('❌ Error during seeding:', error);
-    throw error;
+    console.error('❌ Error during seeding:', error)
+    throw error
   }
 }
 
 main()
   .catch((e) => {
-    console.error(e);
-    process.exit(1);
+    console.error(e)
+    process.exit(1)
   })
   .finally(async () => {
-    await prisma.$disconnect();
-  });
+    await prisma.$disconnect()
+  })

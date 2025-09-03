@@ -1,12 +1,12 @@
 import {
+  endOfDay,
+  endOfMonth,
   format,
   parseISO,
   startOfDay,
-  endOfDay,
-  subDays,
   startOfMonth,
-  endOfMonth
-} from 'date-fns';
+  subDays
+} from 'date-fns'
 
 export function formatDate(
   date: Date | string,

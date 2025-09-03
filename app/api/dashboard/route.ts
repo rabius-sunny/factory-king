@@ -1,17 +1,17 @@
-import { NextRequest } from 'next/server';
-import { db } from '@/lib/db';
-import { response, asyncHandler } from '@/lib/response';
-import { requireAuth } from '@/lib/auth';
+import { NextRequest } from 'next/server'
+import { requireAuth } from '../../../backend/lib/auth'
+import { db } from '../../../backend/lib/db'
+import { asyncHandler, response } from '../../../backend/lib/response'
 
 // GET /api/dashboard
 export const GET = asyncHandler(async (request: Request) => {
-  const user = await requireAuth(request as NextRequest);
+  const user = await requireAuth(request as NextRequest)
 
   // Date ranges for calculations
-  const today = new Date();
-  const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-  const startOfYear = new Date(today.getFullYear(), 0, 1);
-  const thirtyDaysAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const today = new Date()
+  const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1)
+  const startOfYear = new Date(today.getFullYear(), 0, 1)
+  const thirtyDaysAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000)
 
   // Parallel queries for dashboard metrics
   const [
@@ -63,11 +63,7 @@ export const GET = asyncHandler(async (request: Request) => {
       where: {
         saleDate: {
           gte: new Date(today.getFullYear(), today.getMonth(), today.getDate()),
-          lt: new Date(
-            today.getFullYear(),
-            today.getMonth(),
-            today.getDate() + 1
-          )
+          lt: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1)
         }
       },
       _sum: {
@@ -142,11 +138,7 @@ export const GET = asyncHandler(async (request: Request) => {
       where: {
         date: {
           gte: new Date(today.getFullYear(), today.getMonth(), today.getDate()),
-          lt: new Date(
-            today.getFullYear(),
-            today.getMonth(),
-            today.getDate() + 1
-          )
+          lt: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1)
         },
         status: 'PRESENT'
       }
@@ -219,7 +211,7 @@ export const GET = asyncHandler(async (request: Request) => {
         quantityKg: 'asc'
       }
     })
-  ]);
+  ])
 
   // Sales trend for the last 30 days
   const salesTrend = await db.sale.groupBy({
@@ -236,7 +228,7 @@ export const GET = asyncHandler(async (request: Request) => {
     orderBy: {
       saleDate: 'asc'
     }
-  });
+  })
 
   // Purchase trend for the last 30 days
   const purchaseTrend = await db.purchase.groupBy({
@@ -253,7 +245,7 @@ export const GET = asyncHandler(async (request: Request) => {
     orderBy: {
       purchaseDate: 'asc'
     }
-  });
+  })
 
   // Top selling paper types this month
   const topSellingPaperTypes = await db.saleItem.groupBy({
@@ -276,12 +268,10 @@ export const GET = asyncHandler(async (request: Request) => {
       }
     },
     take: 5
-  });
+  })
 
   // Get paper type details for top selling items
-  const paperTypeIds = topSellingPaperTypes.map(
-    (item: any) => item.paperTypeId
-  );
+  const paperTypeIds = topSellingPaperTypes.map((item: any) => item.paperTypeId)
   const paperTypes = await db.paperType.findMany({
     where: {
       id: {
@@ -292,16 +282,16 @@ export const GET = asyncHandler(async (request: Request) => {
       id: true,
       name: true
     }
-  });
+  })
 
   // Combine top selling data with paper type names
   const topSellingWithNames = topSellingPaperTypes.map((item: any) => {
-    const paperType = paperTypes.find((pt: any) => pt.id === item.paperTypeId);
+    const paperType = paperTypes.find((pt: any) => pt.id === item.paperTypeId)
     return {
       ...item,
       paperTypeName: paperType?.name || 'Unknown'
-    };
-  });
+    }
+  })
 
   const dashboardData = {
     overview: {
@@ -340,9 +330,7 @@ export const GET = asyncHandler(async (request: Request) => {
         total: totalActiveEmployees,
         presentToday: presentToday,
         attendancePercentage:
-          totalActiveEmployees > 0
-            ? (presentToday / totalActiveEmployees) * 100
-            : 0
+          totalActiveEmployees > 0 ? (presentToday / totalActiveEmployees) * 100 : 0
       }
     },
     trends: {
@@ -356,10 +344,7 @@ export const GET = asyncHandler(async (request: Request) => {
     },
     alerts: recentAlerts,
     lowStockItems: lowStockDetails
-  };
+  }
 
-  return response.success(
-    dashboardData,
-    'Dashboard data retrieved successfully'
-  );
-});
+  return response.success(dashboardData, 'Dashboard data retrieved successfully')
+})

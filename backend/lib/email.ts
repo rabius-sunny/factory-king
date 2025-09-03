@@ -1,28 +1,28 @@
-import nodemailer from 'nodemailer';
+import nodemailer from 'nodemailer'
 
 interface EmailConfig {
-  host: string;
-  port: number;
-  user: string;
-  pass: string;
-  from: string;
+  host: string
+  port: number
+  user: string
+  pass: string
+  from: string
 }
 
 interface EmailOptions {
-  to: string | string[];
-  subject: string;
-  text?: string;
-  html?: string;
+  to: string | string[]
+  subject: string
+  text?: string
+  html?: string
   attachments?: {
-    filename: string;
-    content: Buffer | string;
-    contentType?: string;
-  }[];
+    filename: string
+    content: Buffer | string
+    contentType?: string
+  }[]
 }
 
 class EmailService {
-  private transporter: nodemailer.Transporter | null = null;
-  private config: EmailConfig;
+  private transporter: nodemailer.Transporter | null = null
+  private config: EmailConfig
 
   constructor() {
     this.config = {
@@ -31,9 +31,9 @@ class EmailService {
       user: process.env.SMTP_USER || '',
       pass: process.env.SMTP_PASS || '',
       from: process.env.SMTP_FROM || 'noreply@factory.com'
-    };
+    }
 
-    this.initializeTransporter();
+    this.initializeTransporter()
   }
 
   private initializeTransporter() {
@@ -49,16 +49,16 @@ class EmailService {
         tls: {
           rejectUnauthorized: false
         }
-      });
+      })
     } catch (error) {
-      console.error('Failed to initialize email transporter:', error);
+      console.error('Failed to initialize email transporter:', error)
     }
   }
 
   async sendEmail(options: EmailOptions): Promise<boolean> {
     if (!this.transporter) {
-      console.error('Email transporter not initialized');
-      return false;
+      console.error('Email transporter not initialized')
+      return false
     }
 
     try {
@@ -69,24 +69,24 @@ class EmailService {
         text: options.text,
         html: options.html,
         attachments: options.attachments
-      };
+      }
 
-      const info = await this.transporter.sendMail(mailOptions);
-      console.log('Email sent successfully:', info.messageId);
-      return true;
+      const info = await this.transporter.sendMail(mailOptions)
+      console.log('Email sent successfully:', info.messageId)
+      return true
     } catch (error) {
-      console.error('Failed to send email:', error);
-      return false;
+      console.error('Failed to send email:', error)
+      return false
     }
   }
 
   async sendLowStockAlert(
     emails: string[],
     items: Array<{
-      paperType: string;
-      size: string;
-      currentStock: number;
-      minStockLevel: number;
+      paperType: string
+      size: string
+      currentStock: number
+      minStockLevel: number
     }>
   ): Promise<boolean> {
     const itemsList = items
@@ -94,7 +94,7 @@ class EmailService {
         (item) =>
           `- ${item.paperType} (${item.size}): ${item.currentStock}kg (Min: ${item.minStockLevel}kg)`
       )
-      .join('\n');
+      .join('\n')
 
     const html = `
       <h2>Low Stock Alert - Factory Management System</h2>
@@ -109,14 +109,14 @@ class EmailService {
       </ul>
       <p>Please arrange for restocking as soon as possible.</p>
       <p><small>This is an automated alert from the Factory Management System.</small></p>
-    `;
+    `
 
     return this.sendEmail({
       to: emails,
       subject: `Low Stock Alert - ${items.length} items need restocking`,
       text: `Low Stock Alert\n\nThe following items are running low on stock:\n${itemsList}\n\nPlease arrange for restocking as soon as possible.`,
       html
-    });
+    })
   }
 
   async sendPaymentReminder(
@@ -138,7 +138,7 @@ class EmailService {
       <p>Please arrange for payment at your earliest convenience.</p>
       <p>Thank you for your business!</p>
       <p><small>This is an automated reminder from the Factory Management System.</small></p>
-    `;
+    `
 
     return this.sendEmail({
       to: email,
@@ -147,7 +147,7 @@ class EmailService {
         2
       )}) is due on ${dueDate.toLocaleDateString()}.\n\nPlease arrange for payment at your earliest convenience.\n\nThank you!`,
       html
-    });
+    })
   }
 
   async sendSalarySlip(
@@ -156,10 +156,10 @@ class EmailService {
     month: string,
     year: number,
     salaryDetails: {
-      basicSalary: number;
-      overtime: number;
-      deductions: number;
-      netSalary: number;
+      basicSalary: number
+      overtime: number
+      deductions: number
+      netSalary: number
     }
   ): Promise<boolean> {
     const html = `
@@ -185,30 +185,30 @@ class EmailService {
         </tr>
       </table>
       <p><small>This is an automated email from the Factory Management System.</small></p>
-    `;
+    `
 
     return this.sendEmail({
       to: email,
       subject: `Salary Slip - ${month} ${year}`,
       html
-    });
+    })
   }
 
   async sendInvoice(
     email: string,
     customerName: string,
     invoiceData: {
-      invoiceNumber: string;
-      date: Date;
+      invoiceNumber: string
+      date: Date
       items: Array<{
-        description: string;
-        quantity: number;
-        unitPrice: number;
-        total: number;
-      }>;
-      subtotal: number;
-      tax: number;
-      total: number;
+        description: string
+        quantity: number
+        unitPrice: number
+        total: number
+      }>
+      subtotal: number
+      tax: number
+      total: number
     },
     pdfBuffer?: Buffer
   ): Promise<boolean> {
@@ -223,7 +223,7 @@ class EmailService {
         </tr>
       `
       )
-      .join('');
+      .join('')
 
     const html = `
       <h2>Invoice - ${invoiceData.invoiceNumber}</h2>
@@ -253,9 +253,7 @@ class EmailService {
           )}</strong></td>
         </tr>
         <tr>
-          <td style="text-align: right;"><strong>Tax: ₹${invoiceData.tax.toFixed(
-            2
-          )}</strong></td>
+          <td style="text-align: right;"><strong>Tax: ₹${invoiceData.tax.toFixed(2)}</strong></td>
         </tr>
         <tr>
           <td style="text-align: right;"><strong>Total: ₹${invoiceData.total.toFixed(
@@ -266,7 +264,7 @@ class EmailService {
       
       <p>Payment terms: Net 30 days</p>
       <p>Thank you for choosing our services!</p>
-    `;
+    `
 
     const attachments = pdfBuffer
       ? [
@@ -276,29 +274,29 @@ class EmailService {
             contentType: 'application/pdf'
           }
         ]
-      : undefined;
+      : undefined
 
     return this.sendEmail({
       to: email,
       subject: `Invoice ${invoiceData.invoiceNumber}`,
       html,
       attachments
-    });
+    })
   }
 
   async testConnection(): Promise<boolean> {
     if (!this.transporter) {
-      return false;
+      return false
     }
 
     try {
-      await this.transporter.verify();
-      return true;
+      await this.transporter.verify()
+      return true
     } catch (error) {
-      console.error('Email connection test failed:', error);
-      return false;
+      console.error('Email connection test failed:', error)
+      return false
     }
   }
 }
 
-export const emailService = new EmailService();
+export const emailService = new EmailService()

@@ -1,15 +1,15 @@
-import { NextRequest } from 'next/server';
-import { db } from '@/lib/db';
-import { response, asyncHandler } from '@/lib/response';
-import { requireAuth } from '@/lib/auth';
-import { stockAdjustmentSchema } from '@/lib/validations';
-import { AuditLogger } from '@/lib/audit';
+import { NextRequest } from 'next/server'
+import { AuditLogger } from '../../../../backend/lib/audit'
+import { requireAuth } from '../../../../backend/lib/auth'
+import { db } from '../../../../backend/lib/db'
+import { asyncHandler, response } from '../../../../backend/lib/response'
+import { stockAdjustmentSchema } from '../../../../backend/lib/validations'
 
 // POST /api/inventory/adjust-stock
 export const POST = asyncHandler(async (request: Request) => {
-  const user = await requireAuth(request as NextRequest, ['ADMIN', 'MANAGER']);
-  const body = await request.json();
-  const adjustmentData = stockAdjustmentSchema.parse(body);
+  const user = await requireAuth(request as NextRequest, ['ADMIN', 'MANAGER'])
+  const body = await request.json()
+  const adjustmentData = stockAdjustmentSchema.parse(body)
 
   // Get current inventory item
   const inventoryItem = await db.inventoryItem.findUnique({
@@ -21,32 +21,32 @@ export const POST = asyncHandler(async (request: Request) => {
         }
       }
     }
-  });
+  })
 
   if (!inventoryItem) {
-    return response.notFound('Inventory item not found');
+    return response.notFound('Inventory item not found')
   }
 
-  const currentQuantity = Number(inventoryItem.quantityKg);
-  const adjustmentQuantity = Number(adjustmentData.quantityKg);
+  const currentQuantity = Number(inventoryItem.quantityKg)
+  const adjustmentQuantity = Number(adjustmentData.quantityKg)
 
-  let newQuantity: number;
+  let newQuantity: number
   switch (adjustmentData.adjustmentType) {
     case 'INCREASE':
-      newQuantity = currentQuantity + adjustmentQuantity;
-      break;
+      newQuantity = currentQuantity + adjustmentQuantity
+      break
     case 'DECREASE':
     case 'DAMAGE':
-      newQuantity = Math.max(0, currentQuantity - adjustmentQuantity);
-      break;
+      newQuantity = Math.max(0, currentQuantity - adjustmentQuantity)
+      break
     case 'RETURN':
-      newQuantity = currentQuantity + adjustmentQuantity;
-      break;
+      newQuantity = currentQuantity + adjustmentQuantity
+      break
     case 'CORRECTION':
-      newQuantity = adjustmentQuantity; // Set to exact amount
-      break;
+      newQuantity = adjustmentQuantity // Set to exact amount
+      break
     default:
-      throw new Error('Invalid adjustment type');
+      throw new Error('Invalid adjustment type')
   }
 
   // Perform the adjustment in a transaction
@@ -54,7 +54,7 @@ export const POST = asyncHandler(async (request: Request) => {
     // Create stock adjustment record
     const stockAdjustment = await tx.stockAdjustment.create({
       data: adjustmentData
-    });
+    })
 
     // Update inventory quantity
     const updatedInventoryItem = await tx.inventoryItem.update({
@@ -62,9 +62,7 @@ export const POST = asyncHandler(async (request: Request) => {
       data: {
         quantityKg: newQuantity,
         lastRestockDate:
-          adjustmentData.adjustmentType === 'INCREASE'
-            ? new Date()
-            : inventoryItem.lastRestockDate
+          adjustmentData.adjustmentType === 'INCREASE' ? new Date() : inventoryItem.lastRestockDate
       },
       include: {
         paperType: {
@@ -74,7 +72,7 @@ export const POST = asyncHandler(async (request: Request) => {
           }
         }
       }
-    });
+    })
 
     // Check for stock alerts
     if (newQuantity <= Number(inventoryItem.minStockLevel)) {
@@ -88,11 +86,11 @@ export const POST = asyncHandler(async (request: Request) => {
             inventoryItem.minStockLevel
           }kg`
         }
-      });
+      })
     }
 
-    return { stockAdjustment, updatedInventoryItem };
-  });
+    return { stockAdjustment, updatedInventoryItem }
+  })
 
   // Log the adjustment
   await AuditLogger.logAction(
@@ -108,7 +106,7 @@ export const POST = asyncHandler(async (request: Request) => {
     },
     user.id,
     request as any
-  );
+  )
 
-  return response.created(result, 'Stock adjustment completed successfully');
-});
+  return response.created(result, 'Stock adjustment completed successfully')
+})

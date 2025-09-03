@@ -1,22 +1,22 @@
-import * as XLSX from 'xlsx';
-import jsPDF from 'jspdf';
-import { format as formatDate } from 'date-fns';
+import { format as formatDate } from 'date-fns'
+import jsPDF from 'jspdf'
+import * as XLSX from 'xlsx'
 
 export interface ReportData {
-  title: string;
-  headers: string[];
-  rows: (string | number)[][];
-  summary?: { [key: string]: string | number };
+  title: string
+  headers: string[]
+  rows: (string | number)[][]
+  summary?: { [key: string]: string | number }
   dateRange?: {
-    start: Date;
-    end: Date;
-  };
+    start: Date
+    end: Date
+  }
 }
 
 export class ReportGenerator {
   // Generate Excel report
   static generateExcel(data: ReportData): Buffer {
-    const workbook = XLSX.utils.book_new();
+    const workbook = XLSX.utils.book_new()
 
     // Create main data worksheet
     const worksheetData: any[][] = [
@@ -26,16 +26,16 @@ export class ReportGenerator {
         ? []
         : [
             [
-              `Report Period: ${formatDate(
-                data.dateRange.start,
+              `Report Period: ${formatDate(data.dateRange.start, 'dd/MM/yyyy')} - ${formatDate(
+                data.dateRange.end,
                 'dd/MM/yyyy'
-              )} - ${formatDate(data.dateRange.end, 'dd/MM/yyyy')}`
+              )}`
             ],
             []
           ]),
       data.headers,
       ...data.rows
-    ];
+    ]
 
     // Add summary if provided
     if (data.summary) {
@@ -43,10 +43,10 @@ export class ReportGenerator {
         [],
         ['Summary'],
         ...Object.entries(data.summary).map(([key, value]) => [key, value])
-      );
+      )
     }
 
-    const worksheet = XLSX.utils.aoa_to_sheet(worksheetData);
+    const worksheet = XLSX.utils.aoa_to_sheet(worksheetData)
 
     // Style the header row
     const headerRowIndex = worksheetData.findIndex(
@@ -54,154 +54,151 @@ export class ReportGenerator {
         Array.isArray(row) &&
         row.length === data.headers.length &&
         row.every((cell, i) => cell === data.headers[i])
-    );
+    )
 
     if (headerRowIndex !== -1) {
       const headerRange = XLSX.utils.encode_range({
         s: { c: 0, r: headerRowIndex },
         e: { c: data.headers.length - 1, r: headerRowIndex }
-      });
+      })
 
-      if (!worksheet['!merges']) worksheet['!merges'] = [];
+      if (!worksheet['!merges']) worksheet['!merges'] = []
       // Add styling would require additional libraries
     }
 
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Report');
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Report')
 
-    return XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
+    return XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' })
   }
 
   // Generate PDF report
   static generatePDF(data: ReportData): Buffer {
-    const doc = new jsPDF();
-    const pageWidth = doc.internal.pageSize.width;
-    const pageHeight = doc.internal.pageSize.height;
-    let yPosition = 20;
+    const doc = new jsPDF()
+    const pageWidth = doc.internal.pageSize.width
+    const pageHeight = doc.internal.pageSize.height
+    let yPosition = 20
 
     // Title
-    doc.setFontSize(16);
-    doc.setFont('helvetica', 'bold');
-    doc.text(data.title, pageWidth / 2, yPosition, { align: 'center' });
-    yPosition += 20;
+    doc.setFontSize(16)
+    doc.setFont('helvetica', 'bold')
+    doc.text(data.title, pageWidth / 2, yPosition, { align: 'center' })
+    yPosition += 20
 
     // Date range
     if (data.dateRange) {
-      doc.setFontSize(12);
-      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(12)
+      doc.setFont('helvetica', 'normal')
       const dateText = `Report Period: ${formatDate(
         data.dateRange.start,
         'dd/MM/yyyy'
-      )} - ${formatDate(data.dateRange.end, 'dd/MM/yyyy')}`;
-      doc.text(dateText, pageWidth / 2, yPosition, { align: 'center' });
-      yPosition += 15;
+      )} - ${formatDate(data.dateRange.end, 'dd/MM/yyyy')}`
+      doc.text(dateText, pageWidth / 2, yPosition, { align: 'center' })
+      yPosition += 15
     }
 
     // Table headers
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'bold');
-    const colWidth = (pageWidth - 40) / data.headers.length;
+    doc.setFontSize(10)
+    doc.setFont('helvetica', 'bold')
+    const colWidth = (pageWidth - 40) / data.headers.length
 
     data.headers.forEach((header, index) => {
-      doc.text(header, 20 + index * colWidth, yPosition);
-    });
-    yPosition += 5;
+      doc.text(header, 20 + index * colWidth, yPosition)
+    })
+    yPosition += 5
 
     // Draw line under headers
-    doc.line(20, yPosition, pageWidth - 20, yPosition);
-    yPosition += 10;
+    doc.line(20, yPosition, pageWidth - 20, yPosition)
+    yPosition += 10
 
     // Table rows
-    doc.setFont('helvetica', 'normal');
+    doc.setFont('helvetica', 'normal')
     data.rows.forEach((row) => {
       // Check if we need a new page
       if (yPosition > pageHeight - 30) {
-        doc.addPage();
-        yPosition = 20;
+        doc.addPage()
+        yPosition = 20
       }
 
       row.forEach((cell, index) => {
-        doc.text(String(cell), 20 + index * colWidth, yPosition);
-      });
-      yPosition += 10;
-    });
+        doc.text(String(cell), 20 + index * colWidth, yPosition)
+      })
+      yPosition += 10
+    })
 
     // Summary
     if (data.summary && Object.keys(data.summary).length > 0) {
-      yPosition += 10;
+      yPosition += 10
 
       // Check if we need a new page for summary
       if (yPosition > pageHeight - 50) {
-        doc.addPage();
-        yPosition = 20;
+        doc.addPage()
+        yPosition = 20
       }
 
-      doc.setFont('helvetica', 'bold');
-      doc.text('Summary:', 20, yPosition);
-      yPosition += 10;
+      doc.setFont('helvetica', 'bold')
+      doc.text('Summary:', 20, yPosition)
+      yPosition += 10
 
-      doc.setFont('helvetica', 'normal');
+      doc.setFont('helvetica', 'normal')
       Object.entries(data.summary).forEach(([key, value]) => {
-        doc.text(`${key}: ${value}`, 20, yPosition);
-        yPosition += 8;
-      });
+        doc.text(`${key}: ${value}`, 20, yPosition)
+        yPosition += 8
+      })
     }
 
     // Footer
-    const pageCount = doc.getNumberOfPages();
+    const pageCount = doc.getNumberOfPages()
     for (let i = 1; i <= pageCount; i++) {
-      doc.setPage(i);
-      doc.setFontSize(8);
+      doc.setPage(i)
+      doc.setFontSize(8)
       doc.text(
-        `Generated on ${formatDate(
-          new Date(),
-          'dd/MM/yyyy HH:mm'
-        )} - Page ${i} of ${pageCount}`,
+        `Generated on ${formatDate(new Date(), 'dd/MM/yyyy HH:mm')} - Page ${i} of ${pageCount}`,
         pageWidth / 2,
         pageHeight - 10,
         { align: 'center' }
-      );
+      )
     }
 
-    return Buffer.from(doc.output('arraybuffer'));
+    return Buffer.from(doc.output('arraybuffer'))
   }
 
   // Generate CSV report
   static generateCSV(data: ReportData): string {
-    const csvRows: string[] = [];
+    const csvRows: string[] = []
 
     // Title
-    csvRows.push(`"${data.title}"`);
-    csvRows.push('');
+    csvRows.push(`"${data.title}"`)
+    csvRows.push('')
 
     // Date range
     if (data.dateRange) {
       csvRows.push(
-        `"Report Period: ${formatDate(
-          data.dateRange.start,
+        `"Report Period: ${formatDate(data.dateRange.start, 'dd/MM/yyyy')} - ${formatDate(
+          data.dateRange.end,
           'dd/MM/yyyy'
-        )} - ${formatDate(data.dateRange.end, 'dd/MM/yyyy')}"`
-      );
-      csvRows.push('');
+        )}"`
+      )
+      csvRows.push('')
     }
 
     // Headers
-    csvRows.push(data.headers.map((header) => `"${header}"`).join(','));
+    csvRows.push(data.headers.map((header) => `"${header}"`).join(','))
 
     // Rows
     data.rows.forEach((row) => {
-      csvRows.push(row.map((cell) => `"${cell}"`).join(','));
-    });
+      csvRows.push(row.map((cell) => `"${cell}"`).join(','))
+    })
 
     // Summary
     if (data.summary) {
-      csvRows.push('');
-      csvRows.push('"Summary"');
+      csvRows.push('')
+      csvRows.push('"Summary"')
       Object.entries(data.summary).forEach(([key, value]) => {
-        csvRows.push(`"${key}","${value}"`);
-      });
+        csvRows.push(`"${key}","${value}"`)
+      })
     }
 
-    return csvRows.join('\n');
+    return csvRows.join('\n')
   }
 }
 
@@ -209,24 +206,21 @@ export class ReportGenerator {
 export class InventoryReportGenerator {
   static async generateInventoryReport(
     inventoryData: Array<{
-      paperType: string;
-      size: string;
-      currentStock: number;
-      minStockLevel: number;
-      unitCost: number;
-      totalValue: number;
-      location?: string;
+      paperType: string
+      size: string
+      currentStock: number
+      minStockLevel: number
+      unitCost: number
+      totalValue: number
+      location?: string
     }>,
     format: 'excel' | 'pdf' | 'csv' = 'excel'
   ): Promise<Buffer | string> {
-    const totalItems = inventoryData.length;
-    const totalValue = inventoryData.reduce(
-      (sum, item) => sum + item.totalValue,
-      0
-    );
+    const totalItems = inventoryData.length
+    const totalValue = inventoryData.reduce((sum, item) => sum + item.totalValue, 0)
     const lowStockItems = inventoryData.filter(
       (item) => item.currentStock <= item.minStockLevel
-    ).length;
+    ).length
 
     const reportData: ReportData = {
       title: 'Inventory Report',
@@ -257,15 +251,15 @@ export class InventoryReportGenerator {
         start: new Date(),
         end: new Date()
       }
-    };
+    }
 
     switch (format) {
       case 'pdf':
-        return ReportGenerator.generatePDF(reportData);
+        return ReportGenerator.generatePDF(reportData)
       case 'csv':
-        return ReportGenerator.generateCSV(reportData);
+        return ReportGenerator.generateCSV(reportData)
       default:
-        return ReportGenerator.generateExcel(reportData);
+        return ReportGenerator.generateExcel(reportData)
     }
   }
 }
@@ -273,27 +267,20 @@ export class InventoryReportGenerator {
 export class SalesReportGenerator {
   static async generateSalesReport(
     salesData: Array<{
-      invoiceNumber: string;
-      customerName: string;
-      saleDate: Date;
-      totalAmount: number;
-      paymentStatus: string;
-      deliveryStatus: string;
+      invoiceNumber: string
+      customerName: string
+      saleDate: Date
+      totalAmount: number
+      paymentStatus: string
+      deliveryStatus: string
     }>,
     startDate: Date,
     endDate: Date,
     format: 'excel' | 'pdf' | 'csv' = 'excel'
   ): Promise<Buffer | string> {
-    const totalSales = salesData.reduce(
-      (sum, sale) => sum + sale.totalAmount,
-      0
-    );
-    const paidSales = salesData.filter(
-      (sale) => sale.paymentStatus === 'PAID'
-    ).length;
-    const pendingSales = salesData.filter(
-      (sale) => sale.paymentStatus === 'PENDING'
-    ).length;
+    const totalSales = salesData.reduce((sum, sale) => sum + sale.totalAmount, 0)
+    const paidSales = salesData.filter((sale) => sale.paymentStatus === 'PAID').length
+    const pendingSales = salesData.filter((sale) => sale.paymentStatus === 'PENDING').length
 
     const reportData: ReportData = {
       title: 'Sales Report',
@@ -323,15 +310,15 @@ export class SalesReportGenerator {
         start: startDate,
         end: endDate
       }
-    };
+    }
 
     switch (format) {
       case 'pdf':
-        return ReportGenerator.generatePDF(reportData);
+        return ReportGenerator.generatePDF(reportData)
       case 'csv':
-        return ReportGenerator.generateCSV(reportData);
+        return ReportGenerator.generateCSV(reportData)
       default:
-        return ReportGenerator.generateExcel(reportData);
+        return ReportGenerator.generateExcel(reportData)
     }
   }
 }
@@ -339,36 +326,27 @@ export class SalesReportGenerator {
 export class PurchaseReportGenerator {
   static async generatePurchaseReport(
     purchaseData: Array<{
-      invoiceNumber: string;
-      vendorName: string;
-      purchaseDate: Date;
-      totalAmount: number;
-      paymentStatus: string;
+      invoiceNumber: string
+      vendorName: string
+      purchaseDate: Date
+      totalAmount: number
+      paymentStatus: string
     }>,
     startDate: Date,
     endDate: Date,
     format: 'excel' | 'pdf' | 'csv' = 'excel'
   ): Promise<Buffer | string> {
-    const totalPurchases = purchaseData.reduce(
-      (sum, purchase) => sum + purchase.totalAmount,
-      0
-    );
+    const totalPurchases = purchaseData.reduce((sum, purchase) => sum + purchase.totalAmount, 0)
     const paidPurchases = purchaseData.filter(
       (purchase) => purchase.paymentStatus === 'PAID'
-    ).length;
+    ).length
     const pendingPurchases = purchaseData.filter(
       (purchase) => purchase.paymentStatus === 'PENDING'
-    ).length;
+    ).length
 
     const reportData: ReportData = {
       title: 'Purchase Report',
-      headers: [
-        'Invoice Number',
-        'Vendor',
-        'Purchase Date',
-        'Amount (₹)',
-        'Payment Status'
-      ],
+      headers: ['Invoice Number', 'Vendor', 'Purchase Date', 'Amount (₹)', 'Payment Status'],
       rows: purchaseData.map((purchase) => [
         purchase.invoiceNumber || 'N/A',
         purchase.vendorName,
@@ -386,15 +364,15 @@ export class PurchaseReportGenerator {
         start: startDate,
         end: endDate
       }
-    };
+    }
 
     switch (format) {
       case 'pdf':
-        return ReportGenerator.generatePDF(reportData);
+        return ReportGenerator.generatePDF(reportData)
       case 'csv':
-        return ReportGenerator.generateCSV(reportData);
+        return ReportGenerator.generateCSV(reportData)
       default:
-        return ReportGenerator.generateExcel(reportData);
+        return ReportGenerator.generateExcel(reportData)
     }
   }
 }
@@ -402,43 +380,26 @@ export class PurchaseReportGenerator {
 export class AttendanceReportGenerator {
   static async generateAttendanceReport(
     attendanceData: Array<{
-      employeeName: string;
-      employeeId: string;
-      date: Date;
-      status: string;
-      workHours: number;
-      overtime: number;
+      employeeName: string
+      employeeId: string
+      date: Date
+      status: string
+      workHours: number
+      overtime: number
     }>,
     startDate: Date,
     endDate: Date,
     format: 'excel' | 'pdf' | 'csv' = 'excel'
   ): Promise<Buffer | string> {
-    const totalDays = attendanceData.length;
-    const presentDays = attendanceData.filter(
-      (record) => record.status === 'PRESENT'
-    ).length;
-    const absentDays = attendanceData.filter(
-      (record) => record.status === 'ABSENT'
-    ).length;
-    const totalWorkHours = attendanceData.reduce(
-      (sum, record) => sum + (record.workHours || 0),
-      0
-    );
-    const totalOvertime = attendanceData.reduce(
-      (sum, record) => sum + (record.overtime || 0),
-      0
-    );
+    const totalDays = attendanceData.length
+    const presentDays = attendanceData.filter((record) => record.status === 'PRESENT').length
+    const absentDays = attendanceData.filter((record) => record.status === 'ABSENT').length
+    const totalWorkHours = attendanceData.reduce((sum, record) => sum + (record.workHours || 0), 0)
+    const totalOvertime = attendanceData.reduce((sum, record) => sum + (record.overtime || 0), 0)
 
     const reportData: ReportData = {
       title: 'Attendance Report',
-      headers: [
-        'Employee Name',
-        'Employee ID',
-        'Date',
-        'Status',
-        'Work Hours',
-        'Overtime'
-      ],
+      headers: ['Employee Name', 'Employee ID', 'Date', 'Status', 'Work Hours', 'Overtime'],
       rows: attendanceData.map((record) => [
         record.employeeName,
         record.employeeId,
@@ -458,15 +419,15 @@ export class AttendanceReportGenerator {
         start: startDate,
         end: endDate
       }
-    };
+    }
 
     switch (format) {
       case 'pdf':
-        return ReportGenerator.generatePDF(reportData);
+        return ReportGenerator.generatePDF(reportData)
       case 'csv':
-        return ReportGenerator.generateCSV(reportData);
+        return ReportGenerator.generateCSV(reportData)
       default:
-        return ReportGenerator.generateExcel(reportData);
+        return ReportGenerator.generateExcel(reportData)
     }
   }
 }

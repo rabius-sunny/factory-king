@@ -1,15 +1,15 @@
-import { db } from './db';
-import { NextRequest } from 'next/server';
+import { NextRequest } from 'next/server'
+import { db } from './db'
 
 export interface AuditLogData {
-  userId?: string;
-  action: string;
-  entity: string;
-  entityId: string;
-  oldData?: any;
-  newData?: any;
-  ipAddress?: string;
-  userAgent?: string;
+  userId?: string
+  action: string
+  entity: string
+  entityId: string
+  oldData?: any
+  newData?: any
+  ipAddress?: string
+  userAgent?: string
 }
 
 export class AuditLogger {
@@ -26,9 +26,9 @@ export class AuditLogger {
           ipAddress: data.ipAddress,
           userAgent: data.userAgent
         }
-      });
+      })
     } catch (error) {
-      console.error('Failed to log audit entry:', error);
+      console.error('Failed to log audit entry:', error)
       // Don't throw error to avoid breaking the main operation
     }
   }
@@ -40,7 +40,7 @@ export class AuditLogger {
     userId?: string,
     request?: NextRequest
   ): Promise<void> {
-    const { ipAddress, userAgent } = this.extractRequestInfo(request);
+    const { ipAddress, userAgent } = this.extractRequestInfo(request)
     await this.log({
       userId,
       action: 'CREATE',
@@ -49,7 +49,7 @@ export class AuditLogger {
       newData,
       ipAddress,
       userAgent
-    });
+    })
   }
 
   static async logUpdate(
@@ -60,7 +60,7 @@ export class AuditLogger {
     userId?: string,
     request?: NextRequest
   ): Promise<void> {
-    const { ipAddress, userAgent } = this.extractRequestInfo(request);
+    const { ipAddress, userAgent } = this.extractRequestInfo(request)
     await this.log({
       userId,
       action: 'UPDATE',
@@ -70,7 +70,7 @@ export class AuditLogger {
       newData,
       ipAddress,
       userAgent
-    });
+    })
   }
 
   static async logDelete(
@@ -80,7 +80,7 @@ export class AuditLogger {
     userId?: string,
     request?: NextRequest
   ): Promise<void> {
-    const { ipAddress, userAgent } = this.extractRequestInfo(request);
+    const { ipAddress, userAgent } = this.extractRequestInfo(request)
     await this.log({
       userId,
       action: 'DELETE',
@@ -89,7 +89,7 @@ export class AuditLogger {
       oldData,
       ipAddress,
       userAgent
-    });
+    })
   }
 
   static async logAction(
@@ -100,7 +100,7 @@ export class AuditLogger {
     userId?: string,
     request?: NextRequest
   ): Promise<void> {
-    const { ipAddress, userAgent } = this.extractRequestInfo(request);
+    const { ipAddress, userAgent } = this.extractRequestInfo(request)
     await this.log({
       userId,
       action,
@@ -109,33 +109,29 @@ export class AuditLogger {
       newData: data,
       ipAddress,
       userAgent
-    });
+    })
   }
 
   private static extractRequestInfo(request?: NextRequest): {
-    ipAddress?: string;
-    userAgent?: string;
+    ipAddress?: string
+    userAgent?: string
   } {
     if (!request) {
-      return {};
+      return {}
     }
 
     const ipAddress =
       request.headers.get('x-forwarded-for')?.split(',')[0] ||
       request.headers.get('x-real-ip') ||
-      'unknown';
+      'unknown'
 
-    const userAgent = request.headers.get('user-agent') || 'unknown';
+    const userAgent = request.headers.get('user-agent') || 'unknown'
 
-    return { ipAddress, userAgent };
+    return { ipAddress, userAgent }
   }
 
   // Get audit logs for a specific entity
-  static async getEntityLogs(
-    entity: string,
-    entityId: string,
-    limit: number = 50
-  ) {
+  static async getEntityLogs(entity: string, entityId: string, limit: number = 50) {
     return db.auditLog.findMany({
       where: {
         entity,
@@ -154,7 +150,7 @@ export class AuditLogger {
         createdAt: 'desc'
       },
       take: limit
-    });
+    })
   }
 
   // Get recent audit logs
@@ -173,7 +169,7 @@ export class AuditLogger {
         createdAt: 'desc'
       },
       take: limit
-    });
+    })
   }
 
   // Get audit logs by user
@@ -195,7 +191,7 @@ export class AuditLogger {
         createdAt: 'desc'
       },
       take: limit
-    });
+    })
   }
 
   // Get audit logs by date range
@@ -226,7 +222,7 @@ export class AuditLogger {
       orderBy: {
         createdAt: 'desc'
       }
-    });
+    })
   }
 }
 
@@ -237,22 +233,15 @@ export function withAudit<T extends (...args: any[]) => Promise<any>>(
   handler: T
 ): T {
   return (async (...args: any[]) => {
-    const result = await handler(...args);
+    const result = await handler(...args)
 
     // Extract common parameters (this might need adjustment based on your specific needs)
-    const [request, entityId, data, userId] = args;
+    const [request, entityId, data, userId] = args
 
     if (entityId && request instanceof Request) {
-      await AuditLogger.logAction(
-        action,
-        entity,
-        entityId,
-        data,
-        userId,
-        request as NextRequest
-      );
+      await AuditLogger.logAction(action, entity, entityId, data, userId, request as NextRequest)
     }
 
-    return result;
-  }) as T;
+    return result
+  }) as T
 }

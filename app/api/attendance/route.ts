@@ -1,17 +1,17 @@
 import { NextRequest } from 'next/server';
-import { db } from '@/lib/db';
+import { db } from '../../../backend/lib/db';
 import {
   response,
   asyncHandler,
   getPaginationQuery,
   calculatePagination
-} from '@/lib/response';
-import { requireAuth } from '@/lib/auth';
+} from '../../../backend/lib/response';
+import { requireAuth } from '../../../backend/lib/auth';
 import {
   createAttendanceSchema,
   attendanceQuerySchema
-} from '@/lib/validations';
-import { AuditLogger } from '@/lib/audit';
+} from '../../../backend/lib/validations';
+import { AuditLogger } from '../../../backend/lib/audit';
 
 // GET /api/attendance
 export const GET = asyncHandler(async (request: Request) => {

@@ -1,19 +1,19 @@
-import { NextRequest } from 'next/server';
-import { db } from '@/lib/db';
+import { NextRequest } from 'next/server'
+import { AuditLogger } from '../../../backend/lib/audit'
+import { requireAuth } from '../../../backend/lib/auth'
+import { db } from '../../../backend/lib/db'
 import {
-  response,
   asyncHandler,
+  calculatePagination,
   getPaginationQuery,
-  calculatePagination
-} from '@/lib/response';
-import { requireAuth } from '@/lib/auth';
-import { createPurchaseSchema, purchaseQuerySchema } from '@/lib/validations';
-import { AuditLogger } from '@/lib/audit';
+  response
+} from '../../../backend/lib/response'
+import { createPurchaseSchema, purchaseQuerySchema } from '../../../backend/lib/validations'
 
 // GET /api/purchases
 export const GET = asyncHandler(async (request: Request) => {
-  const user = await requireAuth(request as NextRequest);
-  const url = new URL(request.url);
+  const user = await requireAuth(request as NextRequest)
+  const url = new URL(request.url)
 
   const queryParams = {
     page: parseInt(url.searchParams.get('page') || '1'),
@@ -23,34 +23,34 @@ export const GET = asyncHandler(async (request: Request) => {
     endDate: url.searchParams.get('endDate') || undefined,
     vendorId: url.searchParams.get('vendorId') || undefined,
     paymentStatus: url.searchParams.get('paymentStatus') || undefined
-  };
+  }
 
   const { page, limit, query, startDate, endDate, vendorId, paymentStatus } =
-    purchaseQuerySchema.parse(queryParams);
+    purchaseQuerySchema.parse(queryParams)
 
-  let where: any = {};
+  let where: any = {}
 
   if (query) {
     where.OR = [
       { invoiceNumber: { contains: query, mode: 'insensitive' } },
       { vendor: { name: { contains: query, mode: 'insensitive' } } },
       { notes: { contains: query, mode: 'insensitive' } }
-    ];
+    ]
   }
 
   if (startDate && endDate) {
     where.purchaseDate = {
       gte: new Date(startDate),
       lte: new Date(endDate)
-    };
+    }
   }
 
   if (vendorId) {
-    where.vendorId = vendorId;
+    where.vendorId = vendorId
   }
 
   if (paymentStatus) {
-    where.paymentStatus = paymentStatus;
+    where.paymentStatus = paymentStatus
   }
 
   const [purchases, total] = await Promise.all([
@@ -84,22 +84,18 @@ export const GET = asyncHandler(async (request: Request) => {
       }
     }),
     db.purchase.count({ where })
-  ]);
+  ])
 
-  const pagination = calculatePagination(page, limit, total);
+  const pagination = calculatePagination(page, limit, total)
 
-  return response.success(
-    purchases,
-    'Purchases retrieved successfully',
-    pagination
-  );
-});
+  return response.success(purchases, 'Purchases retrieved successfully', pagination)
+})
 
 // POST /api/purchases
 export const POST = asyncHandler(async (request: Request) => {
-  const user = await requireAuth(request as NextRequest, ['ADMIN', 'MANAGER']);
-  const body = await request.json();
-  const purchaseData = createPurchaseSchema.parse(body);
+  const user = await requireAuth(request as NextRequest, ['ADMIN', 'MANAGER'])
+  const body = await request.json()
+  const purchaseData = createPurchaseSchema.parse(body)
 
   // Calculate total amount
   const totalAmount =
@@ -108,25 +104,25 @@ export const POST = asyncHandler(async (request: Request) => {
       0
     ) +
     Number(purchaseData.taxAmount || 0) -
-    Number(purchaseData.discountAmount || 0);
+    Number(purchaseData.discountAmount || 0)
 
   // Verify vendor exists
   const vendor = await db.vendor.findUnique({
     where: { id: purchaseData.vendorId }
-  });
+  })
 
   if (!vendor) {
-    return response.notFound('Vendor not found');
+    return response.notFound('Vendor not found')
   }
 
   // Verify all paper types exist
-  const paperTypeIds = purchaseData.items.map((item) => item.paperTypeId);
+  const paperTypeIds = purchaseData.items.map((item) => item.paperTypeId)
   const paperTypes = await db.paperType.findMany({
     where: { id: { in: paperTypeIds } }
-  });
+  })
 
   if (paperTypes.length !== paperTypeIds.length) {
-    return response.error('One or more paper types not found', 400);
+    return response.error('One or more paper types not found', 400)
   }
 
   // Create purchase with items in transaction
@@ -143,7 +139,7 @@ export const POST = asyncHandler(async (request: Request) => {
         paymentMethod: purchaseData.paymentMethod,
         notes: purchaseData.notes
       }
-    });
+    })
 
     // Create purchase items
     const purchaseItems = await Promise.all(
@@ -159,7 +155,7 @@ export const POST = asyncHandler(async (request: Request) => {
           }
         })
       )
-    );
+    )
 
     // Update inventory for each item
     for (const item of purchaseData.items) {
@@ -168,12 +164,11 @@ export const POST = asyncHandler(async (request: Request) => {
           paperTypeId: item.paperTypeId,
           size: item.size
         }
-      });
+      })
 
       if (existingInventory) {
         // Update existing inventory
-        const newQuantity =
-          Number(existingInventory.quantityKg) + Number(item.quantityKg);
+        const newQuantity = Number(existingInventory.quantityKg) + Number(item.quantityKg)
         await tx.inventoryItem.update({
           where: { id: existingInventory.id },
           data: {
@@ -181,7 +176,7 @@ export const POST = asyncHandler(async (request: Request) => {
             unitCostPrice: item.unitPrice, // Update with latest price
             lastRestockDate: new Date()
           }
-        });
+        })
       } else {
         // Create new inventory item if it doesn't exist
         await tx.inventoryItem.create({
@@ -193,12 +188,12 @@ export const POST = asyncHandler(async (request: Request) => {
             unitCostPrice: item.unitPrice,
             lastRestockDate: new Date()
           }
-        });
+        })
       }
     }
 
-    return { purchase, purchaseItems };
-  });
+    return { purchase, purchaseItems }
+  })
 
   // Log creation
   await AuditLogger.logCreate(
@@ -207,7 +202,7 @@ export const POST = asyncHandler(async (request: Request) => {
     { ...purchaseData, totalAmount },
     user.id,
     request as any
-  );
+  )
 
-  return response.created(result.purchase, 'Purchase created successfully');
-});
+  return response.created(result.purchase, 'Purchase created successfully')
+})

@@ -1,19 +1,19 @@
-import { NextRequest } from 'next/server';
-import { db } from '@/lib/db';
+import { NextRequest } from 'next/server'
+import { AuditLogger } from '../../../backend/lib/audit'
+import { requireAuth } from '../../../backend/lib/auth'
+import { db } from '../../../backend/lib/db'
 import {
-  response,
   asyncHandler,
+  calculatePagination,
   getPaginationQuery,
-  calculatePagination
-} from '@/lib/response';
-import { requireAuth } from '@/lib/auth';
-import { createEmployeeSchema, employeeQuerySchema } from '@/lib/validations';
-import { AuditLogger } from '@/lib/audit';
+  response
+} from '../../../backend/lib/response'
+import { createEmployeeSchema, employeeQuerySchema } from '../../../backend/lib/validations'
 
 // GET /api/employees
 export const GET = asyncHandler(async (request: Request) => {
-  const user = await requireAuth(request as NextRequest);
-  const url = new URL(request.url);
+  const user = await requireAuth(request as NextRequest)
+  const url = new URL(request.url)
 
   const queryParams = {
     page: parseInt(url.searchParams.get('page') || '1'),
@@ -26,12 +26,11 @@ export const GET = asyncHandler(async (request: Request) => {
         : url.searchParams.get('isActive') === 'false'
         ? false
         : undefined
-  };
+  }
 
-  const { page, limit, query, department, isActive } =
-    employeeQuerySchema.parse(queryParams);
+  const { page, limit, query, department, isActive } = employeeQuerySchema.parse(queryParams)
 
-  let where: any = {};
+  let where: any = {}
 
   if (query) {
     where.OR = [
@@ -40,15 +39,15 @@ export const GET = asyncHandler(async (request: Request) => {
       { email: { contains: query, mode: 'insensitive' } },
       { phone: { contains: query, mode: 'insensitive' } },
       { designation: { contains: query, mode: 'insensitive' } }
-    ];
+    ]
   }
 
   if (department) {
-    where.department = { contains: department, mode: 'insensitive' };
+    where.department = { contains: department, mode: 'insensitive' }
   }
 
   if (isActive !== undefined) {
-    where.isActive = isActive;
+    where.isActive = isActive
   }
 
   const [employees, total] = await Promise.all([
@@ -67,11 +66,7 @@ export const GET = asyncHandler(async (request: Request) => {
           where: {
             date: {
               gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1), // This month
-              lt: new Date(
-                new Date().getFullYear(),
-                new Date().getMonth() + 1,
-                1
-              )
+              lt: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1)
             }
           },
           select: {
@@ -81,15 +76,15 @@ export const GET = asyncHandler(async (request: Request) => {
       }
     }),
     db.employee.count({ where })
-  ]);
+  ])
 
   // Calculate attendance stats for current month
   const enrichedEmployees = employees.map((employee: any) => {
-    const attendanceThisMonth = employee.attendanceRecords;
+    const attendanceThisMonth = employee.attendanceRecords
     const presentDays = attendanceThisMonth.filter(
       (record: any) => record.status === 'PRESENT'
-    ).length;
-    const totalWorkingDays = attendanceThisMonth.length;
+    ).length
+    const totalWorkingDays = attendanceThisMonth.length
 
     return {
       ...employee,
@@ -97,44 +92,39 @@ export const GET = asyncHandler(async (request: Request) => {
       monthlyStats: {
         presentDays,
         totalWorkingDays,
-        attendancePercentage:
-          totalWorkingDays > 0 ? (presentDays / totalWorkingDays) * 100 : 0
+        attendancePercentage: totalWorkingDays > 0 ? (presentDays / totalWorkingDays) * 100 : 0
       }
-    };
-  });
+    }
+  })
 
-  const pagination = calculatePagination(page, limit, total);
+  const pagination = calculatePagination(page, limit, total)
 
-  return response.success(
-    enrichedEmployees,
-    'Employees retrieved successfully',
-    pagination
-  );
-});
+  return response.success(enrichedEmployees, 'Employees retrieved successfully', pagination)
+})
 
 // POST /api/employees
 export const POST = asyncHandler(async (request: Request) => {
-  const user = await requireAuth(request as NextRequest, ['ADMIN', 'MANAGER']);
-  const body = await request.json();
-  const employeeData = createEmployeeSchema.parse(body);
+  const user = await requireAuth(request as NextRequest, ['ADMIN', 'MANAGER'])
+  const body = await request.json()
+  const employeeData = createEmployeeSchema.parse(body)
 
   // Check if employee ID already exists
   const existingEmployee = await db.employee.findUnique({
     where: { employeeId: employeeData.employeeId }
-  });
+  })
 
   if (existingEmployee) {
-    return response.conflict('Employee with this ID already exists');
+    return response.conflict('Employee with this ID already exists')
   }
 
   // Check if email already exists
   if (employeeData.email) {
     const existingEmailEmployee = await db.employee.findUnique({
       where: { email: employeeData.email }
-    });
+    })
 
     if (existingEmailEmployee) {
-      return response.conflict('Employee with this email already exists');
+      return response.conflict('Employee with this email already exists')
     }
   }
 
@@ -151,16 +141,10 @@ export const POST = asyncHandler(async (request: Request) => {
         }
       }
     }
-  });
+  })
 
   // Log creation
-  await AuditLogger.logCreate(
-    'EMPLOYEE',
-    employee.id,
-    employeeData,
-    user.id,
-    request as any
-  );
+  await AuditLogger.logCreate('EMPLOYEE', employee.id, employeeData, user.id, request as any)
 
-  return response.created(employee, 'Employee created successfully');
-});
+  return response.created(employee, 'Employee created successfully')
+})

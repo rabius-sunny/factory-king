@@ -1,16 +1,14 @@
-import { NextRequest } from 'next/server';
-import { db } from '@/lib/db';
-import { response, asyncHandler } from '@/lib/response';
-import { auth, login } from '@/lib/auth';
-import { loginSchema, createUserSchema } from '@/lib/validations';
-import { AuditLogger } from '@/lib/audit';
+import { AuditLogger } from '../../../../backend/lib/audit'
+import { login } from '../../../../backend/lib/auth'
+import { asyncHandler, response } from '../../../../backend/lib/response'
+import { loginSchema } from '../../../../backend/lib/validations'
 
 // POST /api/auth/login
 export const POST = asyncHandler(async (request: Request) => {
-  const body = await request.json();
-  const { email, password } = loginSchema.parse(body);
+  const body = await request.json()
+  const { email, password } = loginSchema.parse(body)
 
-  const result = await login(email, password);
+  const result = await login(email, password)
 
   // Log successful login
   await AuditLogger.logAction(
@@ -20,7 +18,7 @@ export const POST = asyncHandler(async (request: Request) => {
     { email },
     result.user.id,
     request as any
-  );
+  )
 
   return response.success(
     {
@@ -28,5 +26,5 @@ export const POST = asyncHandler(async (request: Request) => {
       user: result.user
     },
     'Login successful'
-  );
-});
+  )
+})

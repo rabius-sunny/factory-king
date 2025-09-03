@@ -1,8 +1,8 @@
-import { NextRequest } from 'next/server';
-import { db } from '@/lib/db';
-import { response, asyncHandler } from '@/lib/response';
-import { requireAuth } from '@/lib/auth';
-import { updateSaleSchema } from '@/lib/validations';
+import { NextRequest } from 'next/server'
+import { requireAuth } from '../../../../backend/lib/auth'
+import { db } from '../../../../backend/lib/db'
+import { asyncHandler, response } from '../../../../backend/lib/response'
+import { updateSaleSchema } from '../../../../backend/lib/validations'
 
 // GET /api/sales/[id]
 export const GET = asyncHandler(
